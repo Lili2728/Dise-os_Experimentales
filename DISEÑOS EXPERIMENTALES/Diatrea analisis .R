@@ -44,8 +44,8 @@ str(fb)
 # Datos por estadio 
 
 
-huevos <- fb %>% dplyr::filter(Diatraea == "Egg")  %>% droplevels()
-larvas <- fb %>% dplyr::filter(Diatraea != "Egg")  %>% droplevels()
+huevos <- fb %>% dplyr::filter(diatraea == "Egg")  %>% droplevels()
+larvas <- fb %>% dplyr::filter(diatraea != "Egg")  %>% droplevels()
 
 #  ANOVA de un factor + diagnósticos + Tuky + barra
 analizar <- function(data, factor, color = TRUE){
@@ -112,7 +112,7 @@ plot_h_b <- analizar(huevos, "type_forest")
 ## Distancia al bosque
 
 
-plot_h_c <- analizar(huevos, "distan_Forest", color = FALSE)
+plot_h_c <- analizar(huevos, "distan_forest", color = FALSE)
 
 
 ## Figura — Huevos
@@ -122,7 +122,7 @@ fig_huevos <- list(plot_h_a, plot_h_b, plot_h_c) %>%
   plot_grid(plotlist = ., ncol = 2, labels = "auto")
 
 fig_huevos
-print(fig_larvas)
+ 
 
 
 ggsave("Figure_huevos.jpg", plot = fig_huevos
@@ -143,7 +143,7 @@ plot_l_b <- analizar(larvas, "type_forest")
 
 ## Distancia al bosque
 
-plot_l_c <- analizar(larvas, "distan_Forest", color = FALSE)
+plot_l_c <- analizar(larvas, "distan_forest", color = FALSE)
 
 
 ## Figura — Larvas
@@ -191,24 +191,35 @@ resumen %>% dplyr::filter(diatraea == "Egg") %>%
 resumen %>% dplyr::filter(diatraea != "Egg") %>%
   knitr::kable(caption = "Tabla 5: media \u00b1 EPM (larvas)")
 
+install.packages("FactoMineR") 
+library(FactoMineR)
+
+
 
 
 # PCA  por estadio 
 
 pca_estadio <- function(data) {
-  data     <- droplevels(data)
-  factores <- levels(data$mort_factor)
+  data <- data %>% dplyr::mutate(mort_factor = as.factor(mort_factor)) %>% droplevels()
   
   dtx <- data %>%
-    tidyr::pivot_wider(names_from = mort_factor, values_from = prob_mortality) %>%
-    tidyr::drop_na(dplyr::all_of(factores))
+    tidyr::pivot_wider(names_from = mort_factor, 
+                       values_from = prob_mortality, 
+                       values_fill = 0)
+  columnas_num <- dtx %>% 
+    dplyr::select(-type_forest, -dplyr::any_of("distan_forest")) %>% 
+    dplyr::select(where(is.numeric)) %>% 
+    names()
+  keep <- columnas_num[sapply(dtx[columnas_num], function(x) sd(x, na.rm = TRUE) > 0)]
   
-  keep <- factores[sapply(dtx[factores], function(x) sd(x, na.rm = TRUE) > 0)]
-  
-  dtx <- dtx %>%
+  if(length(keep) == 0) {
+    print("Estructura de dtx tras pivotar:")
+    print(head(dtx))
+    stop("Inspecciona la tabla de arriba. Todas las columnas numéricas tienen varianza cero.")
+  }
+   dtx <- dtx %>%
     dplyr::select(type_forest, distan_forest, dplyr::all_of(keep)) %>%
     as.data.frame()
-  
   PCA(dtx, scale.unit = TRUE, graph = FALSE, quali.sup = 1:2)
 }
 
@@ -247,6 +258,7 @@ pca_reporte <- function(mv, titulo) {
          , units = "cm", width = 30, height = 15)
   fig
 }
+
 
 
 ## PCA ; Huevos
