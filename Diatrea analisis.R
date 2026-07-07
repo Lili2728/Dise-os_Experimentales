@@ -58,7 +58,7 @@ analizar <- function(data, factor, color = TRUE){
   mc <- emmeans::emmeans(md, specs = factor) |>
     cld(Letters = letters, reversed = TRUE) |>
     as.data.frame()
-  
+   
   print(mc)
   
   p <- ggplot2::ggplot(
@@ -122,7 +122,7 @@ fig_huevos <- list(plot_h_a, plot_h_b, plot_h_c) %>%
   plot_grid(plotlist = ., ncol = 2, labels = "auto")
 
 fig_huevos
- 
+
 
 
 ggsave("Figure_huevos.jpg", plot = fig_huevos
@@ -217,7 +217,7 @@ pca_estadio <- function(data) {
     print(head(dtx))
     stop("Inspecciona la tabla de arriba. Todas las columnas numéricas tienen varianza cero.")
   }
-   dtx <- dtx %>%
+  dtx <- dtx %>%
     dplyr::select(type_forest, distan_forest, dplyr::all_of(keep)) %>%
     as.data.frame()
   PCA(dtx, scale.unit = TRUE, graph = FALSE, quali.sup = 1:2)
